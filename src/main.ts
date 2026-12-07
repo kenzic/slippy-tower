@@ -1,0 +1,115 @@
+import { Sfx } from './audio/Sfx';
+import { MAX_STEPS_PER_FRAME, STEP_HZ, VIEW_H, VIEW_W } from './config';
+import { Game } from './game/Game';
+import { Input } from './input/Input';
+import { TouchControls } from './input/TouchControls';
+import { Renderer } from './render/Renderer';
+import { HighScores } from './storage/highScores';
+import { NameEntry } from './ui/NameEntry';
+
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+const ctx = canvas.getContext('2d', { alpha: false })!;
+
+const params = new URLSearchParams(location.search);
+const debug = params.has('debug');
+const seedParam = params.get('seed');
+const seed = seedParam !== null && seedParam !== '' && Number.isFinite(Number(seedParam)) ? Number(seedParam) >>> 0 : undefined;
+
+const scores = new HighScores();
+const sfx = new Sfx(scores.muted);
+const input = new Input();
+input.onGesture = () => sfx.unlock();
+const touch = new TouchControls(input);
+const nameEntry = new NameEntry();
+const game = new Game(input, sfx, scores, { requestName: (d, submit) => nameEntry.open(d, submit) }, { seed, debug });
+const renderer = new Renderer(ctx, () => touch.active);
+
+// --- Layout -------------------------------------------------------------------
+
+function layout(): void {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const ctrlH = touch.active ? Math.round(Math.min(170, Math.max(110, vh * 0.17))) : 0;
+  let scale = Math.min(vw / VIEW_W, vh / VIEW_H);
+  let overlay = false;
+  if (touch.active) {
+    const withBar = Math.min(vw / VIEW_W, (vh - ctrlH) / VIEW_H);
+    // Prefer controls below the game unless that would shrink it too much.
+    if (withBar >= scale * 0.82) scale = withBar;
+    else overlay = true;
+  }
+  const cssW = Math.floor(VIEW_W * scale);
+  const cssH = Math.floor(VIEW_H * scale);
+  const left = Math.floor((vw - cssW) / 2);
+  const top = touch.active && !overlay ? Math.floor(Math.max(0, (vh - ctrlH - cssH) / 2)) : Math.floor((vh - cssH) / 2);
+
+  canvas.style.width = `${cssW}px`;
+  canvas.style.height = `${cssH}px`;
+  canvas.style.left = `${left}px`;
+  canvas.style.top = `${top}px`;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
+
+  if (touch.active) {
+    const btn = Math.round(Math.min(84, Math.max(56, ctrlH * 0.5)));
+    if (overlay) touch.layout(top + cssH - ctrlH, ctrlH, true, btn);
+    else touch.layout(top + cssH, vh - (top + cssH), false, btn);
+  }
+  nameEntry.position(left + cssW / 2, top + cssH * 0.52);
+}
+
+touch.onActivate = layout;
+window.addEventListener('resize', layout);
+window.visualViewport?.addEventListener('resize', layout);
+layout();
+
+// --- Focus / visibility -----------------------------------------------------
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  canvas.focus();
+  if (game.state !== 'playing' && !nameEntry.isOpen) input.press('confirm');
+  else sfx.unlock();
+});
+
+function suspend(): void {
+  game.pause();
+  sfx.suspend();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspend();
+});
+window.addEventListener('blur', () => game.pause());
+
+// --- Main loop: fixed 60 Hz simulation, interpolated rendering ---------------
+
+const STEP_MS = 1000 / STEP_HZ;
+let acc = 0;
+let last = performance.now();
+let lastMuted: boolean | null = null;
+
+function frame(now: number): void {
+  acc += Math.min(250, now - last);
+  last = now;
+  let steps = 0;
+  while (acc >= STEP_MS && steps < MAX_STEPS_PER_FRAME) {
+    game.step();
+    input.endStep();
+    acc -= STEP_MS;
+    steps++;
+  }
+  if (steps === MAX_STEPS_PER_FRAME) acc = 0;
+  renderer.render(game, acc / STEP_MS);
+
+  if (lastMuted !== sfx.muted) {
+    lastMuted = sfx.muted;
+    touch.setMuted(sfx.muted);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Expose for console debugging and automated playtests.
+if (debug) (window as unknown as { game: Game }).game = game;
