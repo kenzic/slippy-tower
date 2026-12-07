@@ -33,6 +33,8 @@ export class TouchControls {
   readonly root: HTMLDivElement;
   private pads: Pad[] = [];
   private pointerPad = new Map<number, Pad>();
+  /** Pointers still down that may slide onto a hold pad (survives crossing gaps between buttons). */
+  private tracked = new Set<number>();
   active: boolean;
   onActivate: (() => void) | null = null;
 
@@ -140,16 +142,19 @@ export class TouchControls {
     const pad = this.hit(e.clientX, e.clientY);
     if (pad) this.setPad(e.pointerId, pad);
     else this.input.press('confirm');
+    // Fingers that land on a hold pad or in a gap keep sliding; taps on ‖ / ♪ do not.
+    if (!pad || pad.hold) this.tracked.add(e.pointerId);
   }
 
   private onMove(e: PointerEvent): void {
-    if (!this.pointerPad.has(e.pointerId)) return;
+    if (!this.tracked.has(e.pointerId)) return;
     const pad = this.hit(e.clientX, e.clientY);
     // Only slide between hold pads (◀ ▶ JUMP); ignore sliding onto tap buttons.
     this.setPad(e.pointerId, pad && pad.hold ? pad : null);
   }
 
   private onUp(e: PointerEvent): void {
+    this.tracked.delete(e.pointerId);
     this.setPad(e.pointerId, null);
   }
 }
