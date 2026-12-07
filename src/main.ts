@@ -5,6 +5,7 @@ import { Input } from './input/Input';
 import { TouchControls } from './input/TouchControls';
 import { Renderer } from './render/Renderer';
 import { HighScores } from './storage/highScores';
+import { About } from './ui/About';
 import { NameEntry } from './ui/NameEntry';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -21,6 +22,7 @@ const input = new Input();
 input.onGesture = () => sfx.unlock();
 const touch = new TouchControls(input);
 const nameEntry = new NameEntry();
+const about = new About();
 const game = new Game(input, sfx, scores, { requestName: (d, submit) => nameEntry.open(d, submit) }, { seed, debug });
 const renderer = new Renderer(ctx, () => touch.active);
 
@@ -58,6 +60,8 @@ function layout(): void {
     else touch.layout(top + cssH, vh - (top + cssH), false, btn);
   }
   nameEntry.position(left + cssW / 2, top + cssH * 0.52);
+  // Credit sits under the score panel, or at the top when touch controls cover the bottom.
+  about.position(left + cssW / 2, top + (overlay ? 24 : VIEW_H - 25) * scale, scale);
 }
 
 touch.onActivate = layout;
@@ -102,6 +106,8 @@ function frame(now: number): void {
   }
   if (steps === MAX_STEPS_PER_FRAME) acc = 0;
   renderer.render(game, acc / STEP_MS);
+
+  about.setVisible(game.state === 'title');
 
   if (lastMuted !== sfx.muted) {
     lastMuted = sfx.muted;
