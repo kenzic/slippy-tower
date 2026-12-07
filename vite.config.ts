@@ -3,9 +3,10 @@ import { defineConfig } from 'vitest/config';
 
 /**
  * Fills the share-preview placeholders in index.html.
- * Link scrapers (Slack, X, Facebook, iMessage...) need absolute URLs, so set the public address with
- * SITE_URL, e.g. SITE_URL=https://example.com/slippy-tower npm run build (or in .env.production).
- * Without it, the image falls back to a relative path, which only some scrapers resolve.
+ * Link scrapers (Slack, X, Facebook, iMessage...) need absolute URLs. The public address comes from:
+ *   1. SITE_URL, e.g. SITE_URL=https://example.com/slippy-tower npm run build (or in .env.production), else
+ *   2. on Vercel, VERCEL_PROJECT_PRODUCTION_URL (the production domain; also set on preview builds).
+ * Without either, the image falls back to a relative path, which only some scrapers resolve.
  */
 function shareMeta(siteUrl: string | undefined): Plugin {
   const raw = siteUrl?.trim();
@@ -20,7 +21,7 @@ function shareMeta(siteUrl: string | undefined): Plugin {
     name: 'share-meta',
     transformIndexHtml(html, ctx) {
       if (!site && !ctx.server) {
-        console.warn('\n[share-meta] No SITE_URL: share previews will use a relative image URL.\n');
+        console.warn('\n[share-meta] No SITE_URL (or Vercel production URL): share previews will use a relative image URL.\n');
       }
       const image = site ? `${site}/og-image.png` : './og-image.png';
       const urlTags = site
@@ -32,7 +33,10 @@ function shareMeta(siteUrl: string | undefined): Plugin {
 }
 
 function siteUrl(mode: string): string | undefined {
-  return loadEnv(mode, '.', 'SITE_').SITE_URL || undefined;
+  const env = loadEnv(mode, '.', ['SITE_', 'VERCEL_']);
+  if (env.SITE_URL) return env.SITE_URL;
+  if (env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  return undefined;
 }
 
 export default defineConfig(({ mode }) => ({
