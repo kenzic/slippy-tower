@@ -211,63 +211,8 @@ export class Renderer {
     const { ctx, toScreenY, game } = f;
     const th = themeForFloor(fl.index);
     const sy = toScreenY(fl.y);
-    const x = fl.x;
-    const w = fl.w;
-    const h = FLOOR_THICKNESS;
     const rnd = mulberry32(hashSeed(game.seed ^ 0x5eed, fl.index));
-
-    // Drop shadow on the wall.
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    roundRect(ctx, x + 4, sy + 6, w, h, 6);
-    ctx.fill();
-
-    // Icicles hanging underneath.
-    ctx.fillStyle = withAlpha(th.platTop, 0.85);
-    const count = Math.max(1, Math.floor(w / 26));
-    for (let i = 0; i < count; i++) {
-      if (rnd() < 0.35) continue;
-      const ix = x + 8 + rnd() * (w - 16);
-      const ih = 5 + rnd() * 12;
-      ctx.beginPath();
-      ctx.moveTo(ix - 3, sy + h - 2);
-      ctx.lineTo(ix + 3, sy + h - 2);
-      ctx.lineTo(ix, sy + h + ih);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Body.
-    ctx.fillStyle = th.platBody;
-    roundRect(ctx, x, sy, w, h, 6);
-    ctx.fill();
-    ctx.fillStyle = th.platShade;
-    roundRect(ctx, x, sy + h * 0.55, w, h * 0.45, { tl: 0, tr: 0, br: 6, bl: 6 });
-    ctx.fill();
-    // Snowy top cap with a lumpy edge.
-    ctx.fillStyle = th.platTop;
-    ctx.beginPath();
-    ctx.moveTo(x + 3, sy + 5);
-    const lumps = Math.max(2, Math.floor(w / 18));
-    for (let i = 0; i <= lumps; i++) {
-      const lx = x + 3 + ((w - 6) * i) / lumps;
-      ctx.lineTo(lx, sy + 5 + (i % 2 === 0 ? 1.5 : 3.5));
-    }
-    ctx.lineTo(x + w - 3, sy);
-    ctx.lineTo(x + 3, sy);
-    ctx.closePath();
-    ctx.fill();
-    roundRect(ctx, x, sy - 1, w, 6, 4);
-    ctx.fill();
-    // Glint.
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillRect(x + 8, sy + 1, Math.min(24, w * 0.2), 2);
-
-    if (fl.fullWidth && fl.index > 0) {
-      // Milestone floors get a bold accent stripe.
-      ctx.fillStyle = th.accent;
-      ctx.fillRect(x, sy + h * 0.5 - 1.5, w, 3);
-    }
-
+    drawPlatform(ctx, fl.x, sy, fl.w, th, rnd, fl.fullWidth && fl.index > 0);
     if (fl.index % GEN.signEvery === 0 && fl.index > 0) this.drawSign(f, fl, sy, th);
   }
 
@@ -366,6 +311,73 @@ export class Renderer {
       ctx.fillStyle = light;
       ctx.fillRect(x0 === 0 ? 3 : VIEW_W - 6, 0, 3, VIEW_H);
     }
+  }
+}
+
+/**
+ * One icy platform: shadow, icicles, body, lumpy snow cap and glint. `sy` is the canvas y
+ * of the walkable top. `rnd` decides icicle placement, so pass a seeded generator for stable art.
+ */
+export function drawPlatform(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  sy: number,
+  w: number,
+  th: Theme,
+  rnd: () => number,
+  milestone = false,
+): void {
+  const h = FLOOR_THICKNESS;
+  // Drop shadow on the wall.
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  roundRect(ctx, x + 4, sy + 6, w, h, 6);
+  ctx.fill();
+
+  // Icicles hanging underneath.
+  ctx.fillStyle = withAlpha(th.platTop, 0.85);
+  const count = Math.max(1, Math.floor(w / 26));
+  for (let i = 0; i < count; i++) {
+    if (rnd() < 0.35) continue;
+    const ix = x + 8 + rnd() * (w - 16);
+    const ih = 5 + rnd() * 12;
+    ctx.beginPath();
+    ctx.moveTo(ix - 3, sy + h - 2);
+    ctx.lineTo(ix + 3, sy + h - 2);
+    ctx.lineTo(ix, sy + h + ih);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Body.
+  ctx.fillStyle = th.platBody;
+  roundRect(ctx, x, sy, w, h, 6);
+  ctx.fill();
+  ctx.fillStyle = th.platShade;
+  roundRect(ctx, x, sy + h * 0.55, w, h * 0.45, { tl: 0, tr: 0, br: 6, bl: 6 });
+  ctx.fill();
+  // Snowy top cap with a lumpy edge.
+  ctx.fillStyle = th.platTop;
+  ctx.beginPath();
+  ctx.moveTo(x + 3, sy + 5);
+  const lumps = Math.max(2, Math.floor(w / 18));
+  for (let i = 0; i <= lumps; i++) {
+    const lx = x + 3 + ((w - 6) * i) / lumps;
+    ctx.lineTo(lx, sy + 5 + (i % 2 === 0 ? 1.5 : 3.5));
+  }
+  ctx.lineTo(x + w - 3, sy);
+  ctx.lineTo(x + 3, sy);
+  ctx.closePath();
+  ctx.fill();
+  roundRect(ctx, x, sy - 1, w, 6, 4);
+  ctx.fill();
+  // Glint.
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.fillRect(x + 8, sy + 1, Math.min(24, w * 0.2), 2);
+
+  if (milestone) {
+    // Milestone floors get a bold accent stripe.
+    ctx.fillStyle = th.accent;
+    ctx.fillRect(x, sy + h * 0.5 - 1.5, w, 3);
   }
 }
 
