@@ -42,8 +42,15 @@ function isEntry(v: unknown): v is ScoreEntry {
   );
 }
 
+type Rankable = Pick<ScoreEntry, 'score' | 'floor' | 'date'>;
+
+/** Table order: higher score, then higher floor, then earlier date. Negative if `a` ranks above `b`. */
+export function compareScores(a: Rankable, b: Rankable): number {
+  return b.score - a.score || b.floor - a.floor || a.date - b.date;
+}
+
 export function sortScores(list: ScoreEntry[]): ScoreEntry[] {
-  return [...list].sort((a, b) => b.score - a.score || b.floor - a.floor || a.date - b.date);
+  return [...list].sort(compareScores);
 }
 
 export function sanitizeName(raw: string): string {
@@ -66,10 +73,12 @@ export class HighScores {
     }
   }
 
-  qualifies(score: number): boolean {
+  /** Would a run with this score and floor, finished now, make the table? Uses the table's own tiebreakers. */
+  qualifies(score: number, floor: number, date = Date.now()): boolean {
     if (score <= 0) return false;
     const list = this.load();
-    return list.length < HIGH_SCORE_SLOTS || score > list[list.length - 1]!.score;
+    if (list.length < HIGH_SCORE_SLOTS) return true;
+    return compareScores({ score, floor, date }, list[list.length - 1]!) < 0;
   }
 
   /** Inserts and persists; returns the 0-based rank, or -1 if it did not make the table or could not be stored. */

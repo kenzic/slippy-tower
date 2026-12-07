@@ -301,7 +301,7 @@ export class Game {
 
   private finishRun(): void {
     const score = this.score;
-    const qualifies = !this.warped && this.scores.qualifies(score);
+    const qualifies = !this.warped && this.scores.qualifies(score, this.highestFloor);
     this.result = {
       score,
       floor: this.highestFloor,

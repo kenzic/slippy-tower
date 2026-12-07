@@ -23,13 +23,24 @@ describe('HighScores', () => {
     const list = hs.load();
     expect(list).toHaveLength(10);
     expect(list[9]!.score).toBe(300);
-    expect(hs.qualifies(250)).toBe(false);
-    expect(hs.qualifies(350)).toBe(true);
+    expect(hs.qualifies(250, 25)).toBe(false);
+    expect(hs.qualifies(350, 35)).toBe(true);
     expect(hs.add(entry(150))).toBe(-1);
   });
 
   it('a zero score never qualifies', () => {
-    expect(new HighScores(memStore()).qualifies(0)).toBe(false);
+    expect(new HighScores(memStore()).qualifies(0, 0)).toBe(false);
+  });
+
+  it('breaks a tie for 10th place by floor, matching the table order', () => {
+    const hs = new HighScores(memStore());
+    // Ten entries; 10th place is score 100 on floor 10.
+    for (let i = 1; i <= 10; i++) hs.add({ name: 'A', score: i * 100, floor: 10, bestCombo: 0, date: i });
+    expect(hs.qualifies(100, 11, 1000)).toBe(true); // same score, higher floor: ranks above
+    expect(hs.qualifies(100, 10, 1000)).toBe(false); // full tie: the older entry keeps its place
+    expect(hs.qualifies(100, 9, 1000)).toBe(false);
+    expect(hs.add({ name: 'B', score: 100, floor: 11, bestCombo: 0, date: 1000 })).toBe(9);
+    expect(hs.load()[9]).toMatchObject({ name: 'B', floor: 11 });
   });
 
   it('reports -1 when the write fails, and the table stays unchanged', () => {
