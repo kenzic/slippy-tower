@@ -22,7 +22,8 @@ const KEYMAP: Record<string, Action> = {
  * between steps so a tap shorter than one frame is never lost.
  */
 export class Input {
-  private held = new Set<Action>();
+  /** Physical keys currently down (by KeyboardEvent.code), so aliases like A and ← are tracked independently. */
+  private heldKeys = new Set<string>();
   private pressed = new Set<Action>();
   /** Touch sources register held actions per pointer id. */
   private touchHeld = new Map<number, Action>();
@@ -35,7 +36,7 @@ export class Input {
     target.addEventListener('keydown', (e) => this.onKeyDown(e));
     target.addEventListener('keyup', (e) => this.onKeyUp(e));
     target.addEventListener('blur', () => {
-      this.held.clear();
+      this.heldKeys.clear();
       this.touchHeld.clear();
     });
   }
@@ -47,7 +48,7 @@ export class Input {
   private onKeyDown(e: KeyboardEvent): void {
     this.gesture();
     // Let DOM form fields (name entry) receive their keys untouched.
-    if (e.target instanceof HTMLInputElement) return;
+    if ((e.target as Element | null)?.tagName === 'INPUT') return;
     const action = KEYMAP[e.code];
     if (!action) return;
     e.preventDefault();
@@ -55,12 +56,11 @@ export class Input {
       this.pressed.add(action);
       this.anyPressed = true;
     }
-    this.held.add(action);
+    this.heldKeys.add(e.code);
   }
 
   private onKeyUp(e: KeyboardEvent): void {
-    const action = KEYMAP[e.code];
-    if (action) this.held.delete(action);
+    this.heldKeys.delete(e.code);
   }
 
   touchDown(pointerId: number, action: Action): void {
@@ -82,7 +82,7 @@ export class Input {
   }
 
   isHeld(a: Action): boolean {
-    if (this.held.has(a)) return true;
+    for (const code of this.heldKeys) if (KEYMAP[code] === a) return true;
     for (const v of this.touchHeld.values()) if (v === a) return true;
     return false;
   }
