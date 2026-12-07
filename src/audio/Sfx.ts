@@ -24,9 +24,14 @@ export class Sfx {
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
 
-  /** Pause/resume output (e.g. while the tab is hidden). */
+  /** Silence all output (e.g. while the page is in the background). */
   suspend(): void {
     if (this.ctx?.state === 'running') void this.ctx.suspend();
+  }
+
+  /** Undo suspend(). Does nothing until a gesture has unlocked audio; any later gesture also resumes. */
+  resume(): void {
+    if (this.ctx?.state === 'suspended') void this.ctx.resume();
   }
 
   setMuted(m: boolean): void {

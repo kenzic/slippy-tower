@@ -78,14 +78,18 @@ canvas.addEventListener('pointerdown', (e) => {
   else sfx.unlock();
 });
 
+// Whenever the page loses focus (another tab, another app, devtools), pause the run and
+// silence audio. Sound comes back with focus; the run stays paused until the player resumes it.
 function suspend(): void {
   game.pause();
   sfx.suspend();
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) suspend();
-});
-window.addEventListener('blur', () => game.pause());
+function wake(): void {
+  if (!document.hidden && document.hasFocus()) sfx.resume();
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? suspend() : wake()));
+window.addEventListener('blur', suspend);
+window.addEventListener('focus', wake);
 
 // --- Main loop: fixed 60 Hz simulation, interpolated rendering ---------------
 
