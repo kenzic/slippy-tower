@@ -32,9 +32,10 @@ export interface RunResult {
   bestCombo: number;
   seconds: number;
   qualifies: boolean;
-  /** Rank in the table once saved (-1 until then / if not placed). */
+  /** Rank in the stored table after name entry; -1 until then, or if it could not be stored. */
   rank: number;
-  saved: boolean;
+  /** True while the name-entry form is open; restart input is ignored until it closes. */
+  awaitingName: boolean;
 }
 
 export interface GameUi {
@@ -152,7 +153,7 @@ export class Game {
       case 'gameover':
         this.stepEffects();
         // Wait for name entry to finish before accepting restart input.
-        if (!this.result || this.result.saved) {
+        if (!this.result || !this.result.awaitingName) {
           if (input.wasPressed('jump') || input.wasPressed('confirm')) this.startRun();
           else if (input.wasPressed('pause')) {
             this.resetWorld();
@@ -308,7 +309,7 @@ export class Game {
       seconds: Math.round(this.runFrames / STEP_HZ),
       qualifies,
       rank: -1,
-      saved: !qualifies,
+      awaitingName: qualifies,
     };
     this.state = 'gameover';
     this.tableCache = this.scores.load();
@@ -323,7 +324,7 @@ export class Game {
           bestCombo: result.bestCombo,
           date: Date.now(),
         });
-        result.saved = true;
+        result.awaitingName = false;
         this.tableCache = this.scores.load();
         // Swallow the Enter/tap that submitted the form so it does not restart instantly.
         this.input.endStep();

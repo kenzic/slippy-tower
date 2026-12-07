@@ -32,6 +32,19 @@ describe('HighScores', () => {
     expect(new HighScores(memStore()).qualifies(0)).toBe(false);
   });
 
+  it('reports -1 when the write fails, and the table stays unchanged', () => {
+    const data = new Map<string, string>();
+    const readOnly: KV = {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: () => {
+        throw new DOMException('quota', 'QuotaExceededError');
+      },
+    };
+    const hs = new HighScores(readOnly);
+    expect(hs.add(entry(500))).toBe(-1);
+    expect(hs.load()).toEqual([]);
+  });
+
   it('recovers from corrupt or malformed storage', () => {
     expect(new HighScores(memStore({ 'slippy-tower:scores': '{not json' })).load()).toEqual([]);
     expect(new HighScores(memStore({ 'slippy-tower:scores': '{"a":1}' })).load()).toEqual([]);
@@ -50,7 +63,7 @@ describe('HighScores', () => {
     };
     const hs = new HighScores(throwing);
     expect(hs.load()).toEqual([]);
-    expect(() => hs.add(entry(100))).not.toThrow();
+    expect(hs.add(entry(100))).toBe(-1);
     expect(hs.muted).toBe(false);
   });
 

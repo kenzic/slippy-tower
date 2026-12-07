@@ -319,9 +319,12 @@ function drawGameOver(f: RenderFrame): void {
     text(ctx, v!, x, 218, 20, '#ffffff', { strokeW: 4 });
   });
 
-  if (r.qualifies && !r.saved) {
+  if (r.awaitingName) {
     text(ctx, 'NEW HIGH SCORE!', VIEW_W / 2, 280, 26, '#7dffb2', { strokeW: 5 });
     return; // DOM name entry is showing.
+  }
+  if (r.qualifies && r.rank < 0) {
+    text(ctx, "Couldn't save your score on this device", VIEW_W / 2, 610, 13, '#ff7b7b', { strokeW: 3 });
   }
 
   const list = game.tableCache;

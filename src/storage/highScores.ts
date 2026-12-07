@@ -72,15 +72,16 @@ export class HighScores {
     return list.length < HIGH_SCORE_SLOTS || score > list[list.length - 1]!.score;
   }
 
-  /** Inserts and persists; returns the 0-based rank, or -1 if it did not make the table. */
+  /** Inserts and persists; returns the 0-based rank, or -1 if it did not make the table or could not be stored. */
   add(entry: ScoreEntry): number {
     const e = { ...entry, name: sanitizeName(entry.name) };
     const list = sortScores([...this.load(), e]).slice(0, HIGH_SCORE_SLOTS);
     const rank = list.indexOf(e);
+    if (rank < 0) return -1;
     try {
       this.store.setItem(SCORES_KEY, JSON.stringify(list));
     } catch {
-      /* storage full or unavailable: keep playing */
+      return -1; // storage full or unavailable: the entry was not kept
     }
     return rank;
   }

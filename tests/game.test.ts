@@ -137,11 +137,45 @@ describe('Game flow', () => {
     step(120);
     expect(game.state).toBe('gameover');
     expect(names).toEqual(['asked']);
-    expect(game.result).toMatchObject({ score: 6 * 10 + 36, floor: 6, bestCombo: 6, saved: true, rank: 0 });
+    expect(game.result).toMatchObject({ score: 6 * 10 + 36, floor: 6, bestCombo: 6, awaitingName: false, rank: 0 });
     expect(game.tableCache[0]).toMatchObject({ name: 'TESTER', score: 96 });
     press('jump');
     expect(game.state).toBe('playing');
     expect(game.score).toBe(0);
+  });
+
+  it('does not claim or highlight a rank when the score cannot be stored', () => {
+    const data = new Map<string, string>();
+    // Seed one existing score, then make every later write fail.
+    data.set('slippy-tower:scores', JSON.stringify([{ name: 'OLD', score: 5, floor: 0, bestCombo: 0, date: 1 }]));
+    const store: KV = {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: () => {
+        throw new Error('quota');
+      },
+    };
+    const input = new FakeInput();
+    const game = new Game(
+      input as unknown as Input,
+      silentSfx,
+      new HighScores(store),
+      { requestName: (_d, submit) => submit('TESTER') },
+      { seed: 1 },
+    );
+    const step = (n = 1) => {
+      for (let i = 0; i < n; i++) {
+        game.step();
+        input.endStep();
+      }
+    };
+    input.pressed.add('confirm');
+    step();
+    placeOn(game, 6);
+    game.camera.y = 2000;
+    step(120);
+    expect(game.state).toBe('gameover');
+    expect(game.result).toMatchObject({ qualifies: true, awaitingName: false, rank: -1 });
+    expect(game.tableCache.map((e) => e.name)).toEqual(['OLD']);
   });
 
   it('pauses and resumes', () => {
