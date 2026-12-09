@@ -78,6 +78,25 @@ canvas.addEventListener('pointerdown', (e) => {
   else sfx.unlock();
 });
 
+// iOS Safari ignores user-scalable=no, and touch-action: none alone doesn't stop it zooming
+// (and getting stuck zoomed) when one thumb holds ◀/▶ while the other taps JUMP. Cancelling
+// the raw touch events does; the game and the on-screen controls run on pointer events, which
+// still arrive. Only for touches on the canvas or the controls, so the credit links and the
+// name-entry field still take taps.
+const ownsTouch = (t: EventTarget | null): boolean => t === canvas || (t instanceof Node && touch.root.contains(t));
+for (const type of ['touchstart', 'touchmove', 'touchend'] as const) {
+  document.addEventListener(
+    type,
+    (e) => {
+      if (e.cancelable && ownsTouch(e.target)) e.preventDefault();
+    },
+    { passive: false },
+  );
+}
+for (const type of ['gesturestart', 'gesturechange']) {
+  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
+
 // Whenever the page loses focus (another tab, another app, devtools), pause the run and
 // silence audio. Sound comes back with focus; the run stays paused until the player resumes it.
 function suspend(): void {
