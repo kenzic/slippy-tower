@@ -3,6 +3,7 @@ import { MAX_STEPS_PER_FRAME, STEP_HZ, VIEW_H, VIEW_W } from './config';
 import { Game } from './game/Game';
 import { Input } from './input/Input';
 import { TouchControls } from './input/TouchControls';
+import { PAUSE_HOME_BUTTON } from './render/hud';
 import { Renderer } from './render/Renderer';
 import { HighScores } from './storage/highScores';
 import { About } from './ui/About';
@@ -71,10 +72,19 @@ layout();
 
 // --- Focus / visibility -----------------------------------------------------
 
+function onHomeButton(e: PointerEvent): boolean {
+  const r = canvas.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width) * VIEW_W;
+  const y = ((e.clientY - r.top) / r.height) * VIEW_H;
+  const b = PAUSE_HOME_BUTTON;
+  return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+}
+
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   canvas.focus();
-  if (game.state !== 'playing' && !nameEntry.isOpen) input.press('confirm');
+  if (game.state === 'paused' && onHomeButton(e)) input.press('home');
+  else if (game.state !== 'playing' && !nameEntry.isOpen) input.press('confirm');
   else sfx.unlock();
 });
 

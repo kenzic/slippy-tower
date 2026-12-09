@@ -186,6 +186,23 @@ describe('Game flow', () => {
     press('pause');
     expect(game.state).toBe('playing');
   });
+
+  it('quits to the title screen from the pause screen', () => {
+    const { game, press, step } = setup();
+    press('confirm');
+    step(30);
+    press('pause');
+    press('home');
+    expect(game.state).toBe('title');
+    expect(game.runFrames).toBe(0);
+  });
+
+  it('ignores the title-screen key while playing', () => {
+    const { game, press } = setup();
+    press('confirm');
+    press('home');
+    expect(game.state).toBe('playing');
+  });
 });
 
 describe('Bot playthrough (real physics)', () => {

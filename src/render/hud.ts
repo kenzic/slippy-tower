@@ -290,12 +290,18 @@ function drawTitle(f: RenderFrame): void {
   });
 }
 
+/** The pause screen's "title screen" button, in view coordinates (main.ts hit-tests taps and clicks on it). */
+export const PAUSE_HOME_BUTTON = { x: VIEW_W / 2 - 110, y: VIEW_H / 2 + 70, w: 220, h: 48 };
+
 function drawPaused(f: RenderFrame): void {
   const { ctx, touch } = f;
   ctx.fillStyle = 'rgba(5,12,26,0.6)';
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   text(ctx, 'PAUSED', VIEW_W / 2, VIEW_H / 2 - 20, 52, '#ffffff', { strokeW: 8 });
   text(ctx, touch ? 'Tap to resume' : 'Press P or SPACE to resume', VIEW_W / 2, VIEW_H / 2 + 30, 18, '#cfe8ff');
+  const b = PAUSE_HOME_BUTTON;
+  panel(ctx, b.x, b.y, b.w, b.h);
+  text(ctx, touch ? 'TITLE SCREEN' : 'Q  TITLE SCREEN', VIEW_W / 2, b.y + b.h / 2, 18, '#ffe066', { strokeW: 4 });
 }
 
 function drawGameOver(f: RenderFrame): void {
@@ -349,7 +355,7 @@ function drawGameOver(f: RenderFrame): void {
   if (Math.floor(time / 30) % 2 === 0) {
     text(ctx, touch ? 'TAP TO PLAY AGAIN' : 'SPACE TO PLAY AGAIN', VIEW_W / 2, 630, 22, '#ffe066', { strokeW: 5 });
   }
-  if (!touch) text(ctx, 'ESC for title screen', VIEW_W / 2, 662, 13, '#9fb6d4', { strokeW: 3 });
+  if (!touch) text(ctx, 'ESC or Q for title screen', VIEW_W / 2, 662, 13, '#9fb6d4', { strokeW: 3 });
 }
 
 function drawDebug(f: RenderFrame): void {

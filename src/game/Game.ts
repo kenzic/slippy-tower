@@ -115,6 +115,13 @@ export class Game {
     this.sfx.menu();
   }
 
+  /** Abandon the run (or leave the results) and go back to the title screen. */
+  private toTitle(): void {
+    this.resetWorld();
+    this.state = 'title';
+    this.sfx.menu();
+  }
+
   pause(): void {
     if (this.state === 'playing') this.state = 'paused';
   }
@@ -142,7 +149,8 @@ export class Game {
         this.stepPlaying();
         break;
       case 'paused':
-        if (input.wasPressed('pause') || input.wasPressed('confirm') || input.wasPressed('jump')) {
+        if (input.wasPressed('home')) this.toTitle();
+        else if (input.wasPressed('pause') || input.wasPressed('confirm') || input.wasPressed('jump')) {
           this.state = 'playing';
         }
         break;
@@ -155,10 +163,7 @@ export class Game {
         // Wait for name entry to finish before accepting restart input.
         if (!this.result || !this.result.awaitingName) {
           if (input.wasPressed('jump') || input.wasPressed('confirm')) this.startRun();
-          else if (input.wasPressed('pause')) {
-            this.resetWorld();
-            this.state = 'title';
-          }
+          else if (input.wasPressed('pause') || input.wasPressed('home')) this.toTitle();
         }
         break;
     }

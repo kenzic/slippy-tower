@@ -1,6 +1,6 @@
 import type { Controls } from '../game/Player';
 
-type Action = 'left' | 'right' | 'jump' | 'pause' | 'confirm' | 'mute';
+type Action = 'left' | 'right' | 'jump' | 'pause' | 'confirm' | 'mute' | 'home';
 
 const KEYMAP: Record<string, Action> = {
   ArrowLeft: 'left',
@@ -15,6 +15,7 @@ const KEYMAP: Record<string, Action> = {
   Enter: 'confirm',
   NumpadEnter: 'confirm',
   KeyM: 'mute',
+  KeyQ: 'home',
 };
 
 /**
